@@ -13,6 +13,8 @@
 namespace PhpBench\Serializer;
 
 use DateTime;
+use DateTimeImmutable;
+use DateTimeInterface;
 use RuntimeException;
 use DOMElement;
 use PhpBench\Assertion\AssertionResult;
@@ -233,7 +235,7 @@ class XmlDecoder
             }
 
             if ($parameterEl->getAttribute('type') === XmlEncoder::PARAM_TYPE_SERIALIZED) {
-                $parameters[$name] = unserialize(base64_decode($parameterEl->nodeValue));
+                $parameters[$name] = $this->unserializeDate($name, base64_decode($parameterEl->nodeValue));
 
                 continue;
             }
@@ -257,6 +259,21 @@ class XmlDecoder
         }
 
         return $parameters;
+    }
+
+    private function unserializeDate(string $name, string $serialized): DateTimeInterface
+    {
+        $value = @unserialize($serialized, ['allowed_classes' => [DateTime::class, DateTimeImmutable::class]]);
+
+        // dates can carry additional properties, and enums are not restricted by "allowed_classes"
+        if (!$value instanceof DateTimeInterface || array_filter((array)$value, is_scalar(...)) !== (array)$value) {
+            throw new RuntimeException(sprintf(
+                'Cannot decode serialized parameter "%s": only DateTime and DateTimeImmutable objects are supported',
+                $name
+            ));
+        }
+
+        return $value;
     }
 
     private function processVariant(Variant $variant, Element $variantEl, array $resultClasses): void
