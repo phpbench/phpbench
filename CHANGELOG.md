@@ -4,6 +4,8 @@ CHANGELOG
 master
 ------
 
+- Only allow `DateTime` and `DateTimeImmutable` objects when decoding serialized
+  parameters from XML documents #1155 @pawell67
 - Tolerate missing memory statistics when using the local executor with
   `benchmark` reports #1158 @dantleech
 - Conditionally show the baseline "difference" in the default expression

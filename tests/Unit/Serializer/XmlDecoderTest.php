@@ -12,6 +12,11 @@
 
 namespace PhpBench\Tests\Unit\Serializer;
 
+use DateTime;
+use DateTimeImmutable;
+use DateTimeInterface;
+use DateTimeZone;
+use Generator;
 use RuntimeException;
 use PhpBench\Dom\Document;
 use PhpBench\Environment\Information;
@@ -238,8 +243,110 @@ EOT
         );
     }
 
+    /**
+     * @dataProvider provideDecodeDateParameter
+     */
+    public function testDecodeDateParameter(DateTimeInterface $date): void
+    {
+        $parameterSet = $this->decodeSerializedParameter(serialize($date));
+
+        self::assertEquals(['foo' => $date], $parameterSet->toUnserializedParameters());
+    }
+
+    /**
+     * @return Generator<string, array{DateTimeInterface}>
+     */
+    public static function provideDecodeDateParameter(): Generator
+    {
+        yield 'DateTime' => [new DateTime('2021-01-01 12:00:00.123456', new DateTimeZone('Europe/Paris'))];
+
+        yield 'DateTimeImmutable' => [new DateTimeImmutable('2021-01-01 12:00:00+02:00')];
+    }
+
+    /**
+     * @dataProvider provideRefuseSerializedParameter
+     */
+    public function testRefuseSerializedParameter(string $serialized): void
+    {
+        WakeupParameter::$wokenUp = false;
+        $message = null;
+
+        try {
+            $this->decodeSerializedParameter($serialized)->toUnserializedParameters();
+        } catch (RuntimeException $exception) {
+            $message = $exception->getMessage();
+        }
+
+        self::assertFalse(WakeupParameter::$wokenUp);
+        self::assertSame('Cannot decode serialized parameter "foo": only DateTime and DateTimeImmutable objects are supported', $message);
+    }
+
+    /**
+     * @return Generator<string, array{string}>
+     */
+    public static function provideRefuseSerializedParameter(): Generator
+    {
+        yield 'object' => [serialize(new WakeupParameter())];
+
+        yield 'object in array' => [serialize(['bar' => [new WakeupParameter()]])];
+
+        yield 'object in date property' => [
+            str_replace('O:8:"DateTime":3:{', 'O:8:"DateTime":4:{s:3:"bar";' . serialize(new WakeupParameter()), serialize(new DateTime('2021-01-01')))
+        ];
+
+        yield 'enum' => [serialize(EnumParameter::One)];
+
+        yield 'malformed' => ['foobar'];
+    }
+
+    private function decodeSerializedParameter(string $serialized): ParameterSet
+    {
+        $dom = new Document('1.0');
+        $dom->loadXML(sprintf(
+            <<<EOT
+<phpbench>
+  <suite>
+    <benchmark class="bench">
+      <subject name="subject">
+        <variant>
+          <parameter-set name="one">
+            <parameter name="foo" type="serialized">%s</parameter>
+          </parameter-set>
+        </variant>
+      </subject>
+    </benchmark>
+  </suite>
+</phpbench>
+EOT
+            ,
+            base64_encode($serialized)
+        ));
+
+        return (new XmlDecoder())->decode($dom)
+            ->first()
+            ->getBenchmark('bench')
+            ->getSubject('subject')
+            ->getVariantByParameterSetName('one')
+            ->getParameterSet();
+    }
+
     private function encode(SuiteCollection $collection): Document
     {
         return (new XmlEncoder())->encode($collection);
     }
+}
+
+class WakeupParameter
+{
+    public static bool $wokenUp = false;
+
+    public function __wakeup(): void
+    {
+        self::$wokenUp = true;
+    }
+}
+
+enum EnumParameter
+{
+    case One;
 }
