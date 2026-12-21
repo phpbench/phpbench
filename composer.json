@@ -18,7 +18,6 @@
     "require": {
         "php": "^8.3",
         "ext-dom": "*",
-        "ext-json": "*",
         "ext-pcre": "*",
         "ext-reflection": "*",
         "ext-spl": "*",
