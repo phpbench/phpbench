@@ -17,12 +17,13 @@ use PhpBench\Benchmark\RunnerConfig;
 use PhpBench\Console\Command\Handler\RunnerHandler;
 use PhpBench\Extensions\XDebug\Command\Handler\OutputDirHandler;
 use PhpBench\Extensions\XDebug\XDebugUtil;
+use PhpBench\Remote\ProcessFactory;
+use PhpBench\Remote\ProcessFactoryInterface;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Process\ExecutableFinder;
-use Symfony\Component\Process\Process;
 
 class ProfileCommand extends Command
 {
@@ -38,16 +39,22 @@ class ProfileCommand extends Command
      * @var XDebugUtil
      */
     private $xdebugUtil;
+    /**
+     * @var ProcessFactoryInterface
+     */
+    private $processFactory;
 
     public function __construct(
         RunnerHandler $runnerHandler,
         OutputDirHandler $outputDirHandler,
-        XDebugUtil $xdebugUtil
+        XDebugUtil $xdebugUtil,
+        ?ProcessFactoryInterface $processFactory = null
     ) {
         parent::__construct();
         $this->runnerHandler = $runnerHandler;
         $this->outputDirHandler = $outputDirHandler;
         $this->xdebugUtil = $xdebugUtil;
+        $this->processFactory = $processFactory ?: new ProcessFactory();
     }
 
     public function configure(): void
@@ -91,7 +98,8 @@ EOT
                     $generatedFiles[] = $generatedFile = $outputDir . DIRECTORY_SEPARATOR . $this->xdebugUtil->filenameFromContext($iteration, $this->xdebugUtil->getCachegrindExtensionOfGeneratedFile());
 
                     if ($guiBin) {
-                        $process = Process::fromShellCommandline($guiBin . ' ' . $generatedFile);
+                        // the GUI stays open until the user closes it, so it must not time out
+                        $process = $this->processFactory->create($guiBin . ' ' . $generatedFile, null);
                         $process->run();
                     }
                 },
