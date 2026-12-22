@@ -10,6 +10,8 @@ master
   report. #1154 @dantleech
 - Fix PHP 8.6 deprecations
 - Drop PHP 8.2 support
+- Provide access to outer scope (as `context`) in data frame filter
+  expressions #1167 @dantleech
 
 1.7.0
 -----

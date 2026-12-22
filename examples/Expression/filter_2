@@ -1,0 +1,1 @@
+data[column1 = context['data'][0]['column1']] = frame(["column1", "column2"], [["value1", "value2"]])

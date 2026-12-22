@@ -111,9 +111,9 @@ class BarChartAggregateComponentGenerator implements ComponentGeneratorInterface
         }
 
         return new BarChart(
-            array_map(function (array $ySeries, ?array $errorMargins, string $setName) use ($xAxes) {
+            array_map(function (array $ySeries, array $errorMargins, string|int $setName) use ($xAxes) {
                 return new BarChartDataSet(
-                    $setName,
+                    (string)$setName,
                     $xAxes,
                     $ySeries,
                     $errorMargins
