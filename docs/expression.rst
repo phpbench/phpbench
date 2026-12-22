@@ -182,6 +182,9 @@ if it is not you will encounter an exception such as:
 
     Expression provided but container is not a data frame, it is "array"
 
+The variable names in the frame relate are scoped to the frame and not the expression. Use `context` to access data from the expression context:
+
+.. literalinclude:: ../examples/Expression/filter_2
 
 .. _expr_functions:
 

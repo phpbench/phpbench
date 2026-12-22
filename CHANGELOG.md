@@ -4,6 +4,13 @@ CHANGELOG
 master
 ------
 
+- Provide access to outer scope (as `context`) in data frame filter
+  expressions #1167 @dantleech
+- Use DOCtor-RST 1.90.0 from GitHub Container Registry #1163 @oskarstark
+
+1.7.1
+-----
+
 - Tolerate missing memory statistics when using the local executor with
   `benchmark` reports #1158 @dantleech
 - Conditionally show the baseline "difference" in the default expression

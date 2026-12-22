@@ -67,12 +67,6 @@ parameters:
 			path: lib/Json/JsonDecoder.php
 
 		-
-			message: '#^Property PhpBench\\Math\\Distribution\:\:\$closures in isset\(\) is not nullable nor uninitialized\.$#'
-			identifier: isset.initializedProperty
-			count: 1
-			path: lib/Math/Distribution.php
-
-		-
 			message: '#^Property PhpBench\\Math\\Kde\:\:\$_dataCovariance \(float\|int\|object\|null\) is never assigned int so it can be removed from the property type\.$#'
 			identifier: property.unusedType
 			count: 1
@@ -137,12 +131,6 @@ parameters:
 			identifier: instanceof.alwaysTrue
 			count: 1
 			path: lib/Progress/Logger/PhpBenchLogger.php
-
-		-
-			message: '#^Parameter \#1 \$callback of function array_map expects \(callable\(list\<int\>, array\<array\<bool\|float\|int\|string\>\|bool\|float\|int\|string\>, int\<0, max\>\)\: mixed\)\|null, Closure\(array, array\|null, string\)\: PhpBench\\Report\\Model\\BarChartDataSet given\.$#'
-			identifier: argument.type
-			count: 1
-			path: lib/Report/ComponentGenerator/BarChartAggregateComponentGenerator.php
 
 		-
 			message: '#^Invalid array key type float\.$#'

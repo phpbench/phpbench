@@ -15,6 +15,8 @@ use PhpBench\Expression\Evaluator;
 
 final class DataFrameEvaluator
 {
+    public const CONTEXT_VAR_NAME = 'context';
+
     /**
      * @param parameters $params
      *
@@ -34,13 +36,26 @@ final class DataFrameEvaluator
             }
         }
 
-        return new DataFrameNode($this->filterDataFrame($evaluator, $frameNode->dataFrame(), $accessNode));
+        return new DataFrameNode($this->filterDataFrame($evaluator, $frameNode->dataFrame(), $accessNode, $params));
     }
-
-    private function filterDataFrame(Evaluator $evaluator, DataFrame $dataFrame, Node $accessNode): DataFrame
+    /**
+     * @param array<string,list<mixed>> $params
+     */
+    private function filterDataFrame(Evaluator $evaluator, DataFrame $dataFrame, Node $accessNode, array $params): DataFrame
     {
-        return $dataFrame->filter(function (Row $row) use ($evaluator, $accessNode) {
-            $result = $evaluator->evaluate($accessNode, $row->toRecord());
+        return $dataFrame->filter(function (Row $row) use ($evaluator, $accessNode, $params) {
+            $context = $row->toRecord();
+
+            if (!array_key_exists(self::CONTEXT_VAR_NAME, $context)) {
+                $context[self::CONTEXT_VAR_NAME] = $params;
+            } else {
+                trigger_error(sprintf(
+                    'The `%s` name will become reserved in PHPBench 2.0. Use another name.',
+                    self::CONTEXT_VAR_NAME,
+                ), E_USER_DEPRECATED);
+            }
+
+            $result = $evaluator->evaluate($accessNode, $context);
 
             if (!$result instanceof BooleanNode) {
                 return false;

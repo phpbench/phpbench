@@ -4,6 +4,7 @@ namespace PhpBench\Tests\Unit\Expression\NodeEvaluator;
 
 use Generator;
 use PhpBench\Data\DataFrame;
+use PhpBench\Expression\Ast\AccessNode;
 use PhpBench\Expression\Ast\ComparisonNode;
 use PhpBench\Expression\Ast\DataFrameNode;
 use PhpBench\Expression\Ast\ListNode;
@@ -17,13 +18,15 @@ class DataFrameEvaluatorTest extends EvaluatorTestCase
 {
     /**
      * @dataProvider provideEvaluate
+     *
+     * @param array<string,mixed> $context
      */
-    public function testEvaluate(DataFrame $frame, Node $accessNode, Node $expected): void
+    public function testEvaluate(DataFrame $frame, Node $accessNode, Node $expected, array $context = []): void
     {
         $evaluator = new DataFrameEvaluator();
         self::assertEquals(
             $expected,
-            $evaluator->evaluate($this->evaluator(), new DataFrameNode($frame), $accessNode, [], false)
+            $evaluator->evaluate($this->evaluator(), new DataFrameNode($frame), $accessNode, $context, false)
         );
     }
 
@@ -49,6 +52,21 @@ class DataFrameEvaluatorTest extends EvaluatorTestCase
             new DataFrameNode(DataFrame::fromRecords([
                 ['foo' => 'bar'],
             ])),
+        ];
+
+        yield 'access outer context in filter expression' => [
+            DataFrame::fromRecords([
+                ['foo' => 'bar'],
+                ['foo' => 'boo'],
+                ['foo' => 'baa'],
+            ]),
+            new ComparisonNode(new VariableNode('foo'), '=', new AccessNode(new VariableNode('context'), new StringNode('baz'))),
+            new DataFrameNode(DataFrame::fromRecords([
+                ['foo' => 'bar'],
+            ])),
+            [
+                'baz' => 'bar',
+            ],
         ];
     }
 }
