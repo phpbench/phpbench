@@ -8,6 +8,7 @@ master
   `benchmark` reports #1158 @dantleech
 - Conditionally show the baseline "difference" in the default expression
   report. #1154 @dantleech
+- Do not close the `xdebug:profile` GUI after 60 seconds #1042 @Claniel
 - Fix PHP 8.6 deprecations
 - Drop PHP 8.2 support
 
