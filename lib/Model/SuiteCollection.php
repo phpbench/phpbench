@@ -71,16 +71,29 @@ class SuiteCollection implements IteratorAggregate
 
     public function findBaselineForVariant(Variant $variant): ?Variant
     {
+        $subject = $variant->getSubject();
+        $parameterSet = $variant->getParameterSet()->getName();
+
         foreach (array_reverse($this->suites) as $suite) {
-            if (!$suiteVariant = $suite->findVariant(
-                $variant->getSubject()->getBenchmark()->getClass(),
-                $variant->getSubject()->getName(),
-                $variant->getParameterSet()->getName()
-            )) {
-                continue;
+            $baseline = $suite->getBenchmark($subject->getBenchmark()->getClass())?->getSubject($subject->getName());
+            $byRevs = [];
+
+            foreach ($baseline?->getVariants() ?? [] as $candidate) {
+                if ($candidate->getParameterSet()->getName() !== $parameterSet) {
+                    continue;
+                }
+
+                if ($candidate->getRevolutions() === $variant->getRevolutions()) {
+                    return $candidate;
+                }
+
+                $byRevs[$candidate->getRevolutions()] ??= $candidate;
             }
 
-            return $suiteVariant;
+            // A single baseline can still be compared after changing --revs.
+            if (1 === count($byRevs)) {
+                return reset($byRevs);
+            }
         }
 
         return null;

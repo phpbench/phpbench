@@ -21,6 +21,7 @@ use PhpBench\Model\ErrorStack;
 use PhpBench\Model\ParameterSet;
 use PhpBench\Model\Result\TimeResult;
 use PhpBench\Model\Suite;
+use PhpBench\Model\SuiteCollection;
 use PhpBench\Tests\TestCase;
 use PhpBench\Tests\Util\SuiteBuilder;
 
@@ -128,6 +129,46 @@ class SuiteTest extends TestCase
             'barfoo',
             'one'
         ));
+    }
+
+    public function testMergeBaselinesMatchesRevolutionsWithinEachParameterSet(): void
+    {
+        $one = ParameterSet::fromSerializedParameters('one', []);
+        $two = ParameterSet::fromSerializedParameters('two', []);
+        $baseline = $this->createSuite();
+        $reference = $baseline->createBenchmark('FooBench')->createSubject('benchFoo');
+        $ten = $reference->createVariant($one, 10, 0);
+        $single = $reference->createVariant($two, 1, 0);
+        $hundred = $reference->createVariant($one, 100, 0);
+
+        $suite = $this->createSuite();
+        $subject = $suite->createBenchmark('FooBench')->createSubject('benchFoo');
+        $first = $subject->createVariant($one, 100, 0);
+        $second = $subject->createVariant($one, 10, 0);
+        $unmatched = $subject->createVariant($one, 1, 0);
+        $changed = $subject->createVariant($two, 10, 0);
+
+        $suite->mergeBaselines(new SuiteCollection([$baseline]));
+
+        self::assertSame($hundred, $first->getBaseline());
+        self::assertSame($ten, $second->getBaseline());
+        self::assertNull($unmatched->getBaseline());
+        self::assertSame($single, $changed->getBaseline());
+    }
+
+    public function testFindBaselineUsesLastMatchingSuite(): void
+    {
+        $params = ParameterSet::fromSerializedParameters('one', []);
+        $earlier = $this->createSuite();
+        $earlier->createBenchmark('FooBench')->createSubject('benchFoo')->createVariant($params, 10, 0);
+        $latest = $this->createSuite();
+        $subject = $latest->createBenchmark('FooBench')->createSubject('benchFoo');
+        $subject->createVariant($params, 1, 0);
+        $expected = $subject->createVariant($params, 10, 0);
+        $collection = new SuiteCollection([$earlier, $latest]);
+
+        $variant = $this->createSuite()->createBenchmark('FooBench')->createSubject('benchFoo')->createVariant($params, 10, 0);
+        self::assertSame($expected, $collection->findBaselineForVariant($variant));
     }
 
     public function testFilterBySubjectNames(): void

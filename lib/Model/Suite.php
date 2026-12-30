@@ -266,22 +266,9 @@ class Suite implements IteratorAggregate
 
     public function mergeBaselines(SuiteCollection $suiteCollection): self
     {
-        foreach ($suiteCollection->getSuites() as $baselineSuite) {
-            foreach ($this->getVariants() as $variant) {
-                $subject = $variant->getSubject();
-                $benchmark = $subject->getBenchmark();
-
-                $baselineVariant = $baselineSuite->findVariant(
-                    $benchmark->getClass(),
-                    $subject->getName(),
-                    $variant->getParameterSet()->getName()
-                );
-
-                if (!$baselineVariant) {
-                    continue;
-                }
-
-                $variant->attachBaseline($baselineVariant);
+        foreach ($this->getVariants() as $variant) {
+            if ($baseline = $suiteCollection->findBaselineForVariant($variant)) {
+                $variant->attachBaseline($baseline);
             }
         }
 
